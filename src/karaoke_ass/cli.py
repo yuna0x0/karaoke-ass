@@ -9,11 +9,11 @@ import shutil
 import subprocess
 import sys
 
-from . import _platform
+from . import __version__, _platform
 
 
 def _lua_dir():
-    return os.path.join(_platform.ROOT, "lua")
+    return os.environ.get("KARA_LUA_DIR") or os.path.join(_platform.ROOT, "lua")
 
 
 def cmd_apply(args, rest):
@@ -67,9 +67,11 @@ def main():
     p = argparse.ArgumentParser(
         prog="karaoke-ass",
         description="Apply and verify the two-row karaoke subtitle template.")
+    p.add_argument("--version", action="version", version="%(prog)s " + __version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    sp = sub.add_parser("import", help="merge karaoke-timed lyrics into a template")
+    sp = sub.add_parser("import", add_help=False,
+                        help="merge karaoke-timed lyrics into a template")
     sp.set_defaults(fn=lambda a, rest: _forward(
         __import__("karaoke_ass.import_lyrics", fromlist=["main"]).main,
         "import", rest))

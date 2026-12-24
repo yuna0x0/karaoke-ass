@@ -1,3 +1,3 @@
-"""Two-row karaoke subtitle template for ASS, with furigana."""
+"""Two-row ASS karaoke subtitles with singer colours and timed furigana."""
 
-__version__ = "1.0.4"
+__version__ = "1.1.0"

@@ -65,8 +65,8 @@ uv run karaoke-ass check song.ass song-applied.ass      # add -v to list lines
 
 - **wipe-edge drift**: distance from each sweep boundary to its syllable
   boundary. Under ~1 px is correct.
-- **ruby centring**: distance from each reading's centre to its character's.
-  Under ~1 px is correct.
+- **ruby centring**: distance of each reading or timed part from its expected
+  position in the centred group. Under ~1 px is correct.
 - **final-edge overshoot**: deliberate, `outline + shadow + 1`, so the last
   glyph's border and shadow are swept.
 
@@ -85,7 +85,9 @@ bin/assprobe song-applied.ass 55000 -o /tmp/f.ppm
 ffmpeg -y -i /tmp/f.ppm /tmp/f.png
 ```
 
-`make check` runs the whole loop over everything in `examples/`.
+`make check` runs the regression tests, then applies and checks each file in
+`examples/`. A missing wipe or a mismatch between readings and rendered text
+fails the layout check. Pixel offsets are reported for inspection.
 
 ## Command reference
 
@@ -107,7 +109,11 @@ skipped, which drops translation and romanisation tracks.
 | `--style Kara` | target style name; defaults to the template's own |
 | `--tag kf` | rewrite all karaoke tags to one type (cosmetic; the sweep runs off syllable times, not the tag) |
 | `--row name` | pass `top`/`bot` through from the Name field instead of alternating |
-| `--keep-names` | keep the source Name field |
+| `--keep-names` | keep the source Name field, including singer names matched by `parts` |
+
+For a duet, use `--keep-names` on its own. `--row name` keeps only the
+reserved row names `top` and `bot`. The importer preserves `#|` continuations
+and inline part changes such as `{\kf40\-B}`.
 
 ### `emfix`
 
@@ -152,6 +158,7 @@ ffmpeg -ss 4 -i video.mp4 -i /tmp/subs.pam -filter_complex "[0:v][1:v]overlay" \
 | variable | effect |
 |---|---|
 | `KARA_AUTOMATION_DIR` | where to find `autoload/kara-templater.lua` |
+| `KARA_LUA_DIR` | path to the checkout's `lua/` directory when running the installed CLI |
 | `KARA_ASSPROBE` | path to the probe binary |
 | `KARA_LUA` | Lua interpreter to use |
 | `KARA_PYTHON` | Python interpreter the Lua driver calls back into |
@@ -174,7 +181,7 @@ version from `pyproject.toml`:
 
 | file | contents |
 |---|---|
-| `karaoke-ass-template-vX.Y.Z.zip` | template, examples, README, LICENSE |
+| `karaoke-ass-template-vX.Y.Z.zip` | template, examples, README, docs, preview images, LICENSE |
 | `karaoke_ass-X.Y.Z-py3-none-any.whl` | the command line tools |
 
 It depends on `check`, so a template that fails verification cannot be packed.
@@ -199,6 +206,7 @@ gh release create vX.Y.Z dist/* --title vX.Y.Z --notes-file notes.md
 | `src/karaoke_ass/_platform.py` | binary discovery, scratch dirs, font lookup |
 | `src/karaoke_ass/check_layout.py` | wipe and ruby placement checks |
 | `src/karaoke_ass/check_frame.py` | frame containment |
+| `tests/test_template.py` | template, importer and layout regression tests |
 
 `bin/.extents-cache-*.tsv` are measurement caches; `make clean` removes them.
 

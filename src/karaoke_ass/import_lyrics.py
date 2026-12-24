@@ -2,13 +2,10 @@
 """
 Merge syllable-timed lyrics into a karaoke template.
 
-Input is any .ass whose dialogue carries karaoke tags (\\k, \\kf, \\ko). That
-covers the editor's own karaoke timing mode and every external timing tool that
-exports ASS; nothing here is specific to one of them. Lines without karaoke
-tags are skipped, so translation and romanisation tracks are dropped unless you
-ask for them.
+Import dialogue with \\k, \\kf or \\ko timing. Lines without karaoke tags
+are skipped. Furigana, #| continuations and inline part changes are preserved.
 
-    import_lyrics.py timed.ass -t template/two-row-karaoke.ass -o song.ass
+    karaoke-ass import timed.ass -t template/two-row-karaoke.ass -o song.ass
 
 Common adjustments:
 
@@ -16,12 +13,11 @@ Common adjustments:
     --style Kara           target style name (default: the template's first)
     --tag kf               rewrite \\k to \\kf (cosmetic; the sweep here is
                            driven by syllable times, not by the tag)
-    --row alternate        leave row assignment to the template (default), or
-                           pass through the Name field as top/bot
-    --keep-names           keep the source Name field instead of clearing it
+    --row name             keep only top/bot row assignments
+    --keep-names           keep singer names for the template's parts table
 
-The template's own Dialogue lines, if any, are replaced. Its Comment lines --
-the code and template definitions, are always preserved.
+The import replaces the template's Dialogue lines and preserves its Comment
+lines, including the code and template definitions.
 """
 import argparse
 import re
@@ -35,7 +31,8 @@ K_TAG = re.compile(r"\\[kK][fo]?\d+")
 #   base|reading  is furigana, which is the whole point
 #   a bare |      has no base to annotate, so the pipe simply never renders
 #   a bare #      is the deliberate multi-highlight marker
-#   #word         is not: karaskel drops that syllable's text from the line
+#   #|reading     adds a timed reading to the previous syllable
+#   #word         loses the text after the hash
 SYL_SPLIT = re.compile(r"\{[^}]*\}")
 
 
@@ -45,14 +42,14 @@ def reserved_problems(text):
     for syl in SYL_SPLIT.split(text):
         if not syl:
             continue
-        bar = min((syl.find(c) for c in "|\uff5c" if c in syl), default=-1)
-        if bar >= 0 and not syl[:bar].strip():
+        base, bar, _ = syl.replace("｜", "|").partition("|")
+        base = base.strip()
+        if bar and not base:
             out.append("a pipe with no text before it: it annotates nothing and "
                        "will not render")
-        head = syl.lstrip()
-        if head[:1] in ("#", "\uff03") and head[1:].strip():
+        if base.startswith(("#", "＃")) and len(base) > 1:
             out.append("a syllable starting with %s: karaskel drops its text "
-                       "from the line" % head[:1])
+                       "from the line" % base[0])
     return out
 
 
@@ -99,7 +96,7 @@ def template_style(path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
+    ap = argparse.ArgumentParser(prog="karaoke-ass import", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", help="an .ass containing karaoke-tagged lines")
     ap.add_argument("-t", "--template", required=True)

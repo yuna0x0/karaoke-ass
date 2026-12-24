@@ -1,10 +1,10 @@
 [project]
 name = "karaoke-ass"
-version = "1.0.4"
-description = "Two-row karaoke subtitle template for ASS, with furigana"
+version = "1.1.0"
+description = "Two-row ASS karaoke subtitles with singer colours and timed furigana"
 readme = "README.md"
 license = "MIT"
-authors = [{ name = "yuna0x0" }]
+authors = [{ name = "yuna0x0", email = "yuna@yuna0x0.com" }]
 requires-python = ">=3.9"
 keywords = ["ass", "subtitle", "karaoke", "furigana", "libass"]
 classifiers = [
@@ -28,7 +28,7 @@ build-backend = "hatchling.build"
 packages = ["src/karaoke_ass"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "lua", "native", "template", "examples", "docs", "Makefile"]
+include = ["src", "lua", "native", "template", "examples", "tests", "docs", "assets", "Makefile"]
 
 [dependency-groups]
 dev = ["ruff>=0.6"]

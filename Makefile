@@ -22,7 +22,8 @@ $(BIN): $(SRC)
 	@mkdir -p bin
 	$(CC) $(CFLAGS) $(ASS_CFLAGS) -o $@ $< $(ASS_LIBS)
 
-check: $(BIN)
+check: version-check $(BIN)
+	$(RUN) python -m unittest discover -s tests
 	@for f in examples/*.ass; do \
 		echo "== $$f"; \
 		$(RUN) karaoke-ass apply "$$f" "$(TMP)/kara-check.ass" || exit 1; \
@@ -37,6 +38,8 @@ PACK     = karaoke-ass-template-v$(VERSION)
 # Comment line that survives into applied output. Neither may drift from
 # pyproject.toml.
 version-check:
+	@grep -Fxq '__version__ = "$(VERSION)"' src/karaoke_ass/__init__.py \
+		|| { echo "Python package version is not $(VERSION)"; exit 1; }
 	@for f in template/two-row-karaoke.ass examples/*.ass; do \
 		grep -q "TWO-ROW KARAOKE TEMPLATE  v$(VERSION)$$" "$$f" \
 			|| { echo "$$f: header version is not $(VERSION)"; exit 1; }; \
@@ -44,11 +47,11 @@ version-check:
 			|| { echo "$$f: banner version is not $(VERSION)"; exit 1; }; \
 	done
 
-dist: version-check check
+dist: check
 	rm -rf dist build
 	uv build --wheel
 	mkdir -p build/$(PACK)
-	cp -R template examples LICENSE README.md build/$(PACK)/
+	cp -R template examples docs assets LICENSE README.md build/$(PACK)/
 	cd build && zip -qr ../dist/$(PACK).zip $(PACK)
 	@echo
 	@ls -l dist

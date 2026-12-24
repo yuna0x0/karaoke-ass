@@ -147,12 +147,30 @@ swept.
 
 ## Furigana are centred explicitly
 
-`karaskel` left-aligns a reading wider than its character and lets it spill
-right, so the coordinate it reports is not the centre. Using it directly put
-readings up to 36 px off at `Fontsize` 100.
+`karaskel` may insert gaps between syllables to make space for wide readings.
+The base lyric renders as a single string without those gaps. The template
+therefore accumulates the measured syllable widths and spaces to locate each
+base and its wipe edge.
 
-The template centres on the base syllable, reached through `syl.syl`. `basesyl`
-is *not* it: in a furigana template that is the furigana itself.
+Each `#|` adds a reading with its own start and end times to the same base
+syllable. The template collects those parts and any adjacent readings up to
+a break, centres their combined width over the bases, then advances by each
+part's width. With `rubyjust = 1` it distributes the spare width across all
+characters in the group. If separate groups touch, a reading wider than its
+base is compressed horizontally to keep the two groups apart.
+
+## Singer changes
+
+The Actor field selects a pair of colours from `parts`. Aegisub's inline
+effect (`\-B`, for example) switches the pair at a syllable boundary. Only
+the fill colour changes. The outline, fade and clip timing continue across
+the line. Each reading uses the same part selection as the lyrics.
+
+With `partmarks = 1` the template reserves one measured fullwidth space
+per symbol before fitting the line. It draws the symbol on layer 6 and
+starts the clip past the leading space. At a handoff, a zero-duration
+transform skips the next space. The `{part N}` comment identifies that
+space for the layout checker, with `N` the base syllable index.
 
 ## Timing
 
@@ -164,16 +182,18 @@ Each line appears early, holds unwiped, wipes, then holds again:
         |<- lead in ->|<------ sung ------------>|<- postwipe ->|
 ```
 
-- `minlead` is guaranteed. With too little room between two lines on the same
-  row the trailing hold is sacrificed first, never the lead: reading ahead
-  matters more than seeing the finished line.
+- `minlead` is the target reading time. The gap between lines shrinks first,
+  then the lead shortens if the previous line still occupies the row.
 - A line can never appear while the previous line on its row is still being
   sung, regardless of `maxlead`.
 - `fadein` and `fadeout` are ceilings, not settings. They are clamped so the
   fade-in always completes `fadegap` before the wipe reaches the first
   syllable, and the fade-out never starts before the wipe ends.
 
-The rows alternate, so the next line fades in during the current one.
+Rows normally alternate. If a singer is holding a note when the next line
+starts, the template uses the row that frees up first. An explicit `top` or
+`bot` takes priority. Keep each row free for the previous line's `postwipe`
+or set it to zero when two parts continue without a pause.
 
 ## How the checkers know what is correct
 

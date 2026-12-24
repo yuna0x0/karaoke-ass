@@ -1,10 +1,10 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.9"
 
 [[package]]
 name = "karaoke-ass"
-version = "1.0.4"
+version = "1.1.0"
 source = { editable = "." }
 
 [package.dev-dependencies]
